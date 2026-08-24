@@ -181,26 +181,7 @@ class BlockBar(LifecycleNode):
                     cv2.destroyAllWindows()
                     self.mission_state_publisher.publish(msg)
                 pass
-            
-            # 화면에 감지되는 빨간색 픽셀 수로 정지 거리 조정(대회 전용)
-            '''
-            red_pixels = cv2.countNonZero(mask_red)
-
-            if red_pixels > 10000:                 # 기준 픽셀 수
-                self.get_logger().info("🚧 차단바 감지 → STOP")
-                msg = String()
-                msg.data = "stop"
-                self.get_logger().info("blockbar detect!")
-                self.line_motor_publisher.publish(msg)
-                if red_pixels < 10000:
-                    self.activate = False
-                    msg.data = "blockbar"
-                    self.get_logger().info("GO!")
-                    cv2.destroyAllWindows()
-                    self.mission_state_publisher.publish(msg)
-                    msg.data = "play"
-                    self.line_motor_publisher.publish(msg)
-            '''
+				
             try:
                 cv2.rectangle(src, self.traffic_sign[0], self.traffic_sign[1], (0, 255, 0), 2)
             except:
