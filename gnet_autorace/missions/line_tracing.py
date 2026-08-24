@@ -115,14 +115,13 @@ class Line_Tracing(LifecycleNode):
             
             # morpholozy 연산 수행 후 이진화
             kernel = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
-            dilate = cv2.dilate(sobelxy, kernel, anchor=(-1, -1), iterations=4)
-            erode = cv2.erode(dilate, kernel, anchor=(-1, -1), iterations=3)
-            _, thresh = cv2.threshold(erode, 20, 255, cv2.THRESH_BINARY)
+            dilate = cv2.dilate(sobelxy, kernel, anchor=(-1, -1), iterations=1)
+            _, thresh = cv2.threshold(dilate, 20, 255, cv2.THRESH_BINARY)
             
             # 외곽선 검출
             contours = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
             
-            # 외과선의 중점 좌표와 좌표간의 차이 저장
+            # 검출된 라인의 x좌표를 저장할 List
             cx = []
             for i in contours:
                 
@@ -137,27 +136,16 @@ class Line_Tracing(LifecycleNode):
                     elif self.direction == 'right':
                         cv2.circle(src, (cX, roi_h_R), 3, (0, 0, 255), -1)
                     
-                    '''
-                # bounding rect로 라인의 사각형 검출 후 중점 기록(moment보다 느려서 사용 x)
-                i_x, i_y, i_w, i_h = cv2.boundingRect(i)
-                if cv2.contourArea(i) >= 500:
-                    cX = i_x + i_w//2
-                    cx.append(cX)
-                    cv2.circle(src, (cX, h*3//4), 3, (0, 0, 255), -1)
-                '''
             try:
                 # 저장된 중점 좌표들의 평균값을 중점으로 사용(영상에 노이즈가 발생할 시, 라인트레이싱 이탈 확률이 높아 다른 방법 사용)
                 x = int(sum(cx)/len(cx))
 
+                # 슬라이싱 영역을 기준으로 중심 위치가 라인트레이싱 영역에 맞게 중점 설정
                 if self.direction == 'left':
                     cv2.circle(src, (x, roi_h_L), 3, (0, 255, 0), -1)
+                    pos = x - w//4 + 0
                 elif self.direction == 'right':
                     cv2.circle(src, (x, roi_h_R), 3, (0, 255, 0), -1)
-                
-                # 슬라이싱 영역을 기준으로 중심 위치가 라인트레이싱 영역에 맞게 중점 설정
-                if self.direction == "left":
-                    pos = x - w//4 + 0
-                elif self.direction == "right":
                     pos = x - w*3//4 - 0
                 
                 # 라인 위치 최대 최솟값 설정

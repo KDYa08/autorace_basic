@@ -40,7 +40,7 @@ def generate_launch_description():
                 cmd=["ros2", "run", "gnet_autorace", "tunnel_sign"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "tunnel_right_hand"], output="screen"
+                cmd=["ros2", "run", "gnet_autorace", "tunnel_nav2"], output="screen"
             )
         ]
     )

@@ -48,12 +48,14 @@ class Nav2Manager(LifecycleNode):
         # 초기 위치
         self.initial_x = 0.0
         self.initial_y = 0.0
-        self.initial_yaw = 0.0
+        self.initial_z = 0.0
+        self.initial_w = 0.0
 
         # 목표 위치
         self.goal_x = 2.0
         self.goal_y = 1.0
-        self.goal_yaw = 0.0
+        self.goal_z = 0.0
+        self.goal_w = 0.0
 
         # nav2 상태
         self.nav2_state = 'unknown'
@@ -202,13 +204,13 @@ class Nav2Manager(LifecycleNode):
         # Position
         msg.pose.pose.position.x = self.initial_x
         msg.pose.pose.position.y = self.initial_y
-        msg.pose.pose.position.z = 0.0
+        msg.pose.pose.position.z = 0
 
         # Quaternion
         msg.pose.pose.orientation.x = 0.0
         msg.pose.pose.orientation.y = 0.0
-        msg.pose.pose.orientation.z = math.sin(self.initial_yaw / 2.0)
-        msg.pose.pose.orientation.w = math.cos(self.initial_yaw / 2.0)
+        msg.pose.pose.orientation.z = self.initial_z
+        msg.pose.pose.orientation.w = self.initial_w
 
         # Publish
         self.initial_pose_publisher.publish(msg)
@@ -243,8 +245,8 @@ class Nav2Manager(LifecycleNode):
         # Quaternion
         goal_msg.pose.pose.orientation.x = 0.0
         goal_msg.pose.pose.orientation.y = 0.0
-        goal_msg.pose.pose.orientation.z = math.sin(self.goal_yaw / 2.0)
-        goal_msg.pose.pose.orientation.w = math.cos(self.goal_yaw / 2.0)
+        goal_msg.pose.pose.orientation.z = self.goal_z
+        goal_msg.pose.pose.orientation.w = self.goal_w
 
         self.get_logger().info('Sending NavigateToPose goal')
         self.get_logger().info(f'x={self.goal_x}, y={self.goal_y}, yaw={self.goal_yaw}')
