@@ -107,18 +107,14 @@ class BlockBar(LifecycleNode):
             
             cv2.rectangle(src, (0, 66), (w, 122), (0, 255, 0), 2)
             
-            # 차단바 중심의 빨간색과 중심가 가장 가까운 빨간색 중심의 거리를 이용해서 정지 거리 조정
-            # 외곽선 검출
             contours = cv2.findContours(mask_red, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
             
             h, w = mask_red.shape[:2]
             
-            # 외과선의 중점 좌표와 좌표간의 차이 저장
             cx = []; cy = []; x_diff = []
             for i in contours:
                 
                 M = cv2.moments(i)
-                # moment 영역이 10 이상일 때 중점 좌표 기록 후 시각화
                 if int(M['m00']) >= 10:
                     cX = int(M['m10'] / M['m00'])
                     cY = int(M['m01'] / M['m00'])
@@ -129,12 +125,9 @@ class BlockBar(LifecycleNode):
             
             try:
                 cx.sort()
-                
-                # 화면 중심과 중심점의 거리를 저장
                 for i in range(len(cx) - 1):
                     x_diff.append(abs(w//2 - cx[i]))
                 x_diff_sort = sorted(x_diff)
-                # 거리가 가장 짧은 점과 두 번 째로 짧은 점의 좌표 저장
                 pos1, pos2 = cx[x_diff.index(x_diff_sort[0])], cx[x_diff.index(x_diff_sort[1])]
                 
                 # 시각화
