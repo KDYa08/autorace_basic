@@ -112,20 +112,15 @@ class Intersection(LifecycleNode):
                 
                 # 검출된 박스 시각화 후 방향 판단
                 for box in zip(*box_loc[::-1]):
-                    # 시작 좌표
                     sx, sy = box
-                    # 끝 좌표
                     ex, ey = sx+ w, sy + h
-                    # 표지판 감지 영역 시각화
                     cv2.rectangle(src, (sx, sy), (ex, ey), (0, 255, 0), 1)
-                    # 왼쪽 표지판을 감지 했기에 왼쪽 라인 인식 토픽 발행
                     msg = String()
                     #msg.data = 'stop'
                     #self.line_motor_publisher.publish(msg)
                     msg.data = 'left'
                     self.direction_publisher.publish(msg)
                     self.get_logger().info("left check!")
-                    # 미션 완료 토픽 발행
                     msg.data = 'intersection'
                     self.activate = False
                     cv2.destroyAllWindows()
