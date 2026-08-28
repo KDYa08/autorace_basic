@@ -96,7 +96,7 @@ class Intersection(LifecycleNode):
             src = self.cv_bridge.compressed_imgmsg_to_cv2(img, "bgr8")
             #src = cv2.GaussianBlur(src, (3, 3), 3)
             
-            # templet기능을 쓰기 위해 회색조 영상 변환
+            # template기능을 쓰기 위해 회색조 영상 변환
             gray = cv2.cvtColor(src, cv2.COLOR_BGR2GRAY)
             
             try:
@@ -132,7 +132,7 @@ class Intersection(LifecycleNode):
                     self.mission_state_publisher.publish(msg)
                     return
             
-            # telmplete 이미지가 존재하지 않을 때 예외 처리
+            # telmplate 이미지가 존재하지 않을 때 예외 처리
             except Exception as e:
                 L_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/empty_img.jpg', 0)
                 cv2.imshow("left_sign", L_template)
