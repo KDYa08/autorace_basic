@@ -105,6 +105,8 @@ class TunnelSign(LifecycleNode):
                     ex, ey = sx+ w, sy + h
                     cv2.rectangle(src, (sx, sy), (ex, ey), (0, 255, 0), 1)
                     msg = String()
+                    msg.data = 'stop'
+                    self.line_motor_publisher.publish(msg)
                     msg.data = 'tunnel'
                     self.line_motor_publisher.publish(msg)
                     self.get_logger().info("tunnel sign check!")
