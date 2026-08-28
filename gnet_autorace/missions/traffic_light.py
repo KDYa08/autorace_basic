@@ -88,12 +88,8 @@ class TrafficLight(LifecycleNode):
             if "미션 완료 조건 충속 시":
                 # 코드 반복 종료
                 self.activate = False
-                msg = String()
-                # 미션 완료 토픽 발행
-                msg.data = "traffic_light"
                 self.get_logger().info("green light detect!")
                 cv2.destroyAllWindows()
-                self.mission_state_publisher.publish(msg)
 
             cv2.imshow('src', src)
 
