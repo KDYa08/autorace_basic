@@ -98,12 +98,10 @@ class Parking(LifecycleNode):
             
             gray = cv2.cvtColor(dst, cv2.COLOR_BGR2GRAY)
 
-            # x, y 외곽선 검출후 영상 병합
             sobelx = cv2.Sobel(gray, cv2.CV_8U, 2, 0, 5)
             sobely = cv2.Sobel(gray, cv2.CV_8U, 0, 2, 5)
             sobelxy = cv2.bitwise_or(sobelx, sobely)
             
-            # morpholozy 연산 수행 후 이진화
             kernel = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
             dilate = cv2.dilate(sobelxy, kernel, anchor=(-1, -1), iterations=4)
             erode = cv2.erode(dilate, kernel, anchor=(-1, -1), iterations=2)

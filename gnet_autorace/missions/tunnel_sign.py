@@ -76,11 +76,10 @@ class TunnelSign(LifecycleNode):
     
     def tunnel_sign_detect(self, img):
         if self.activate == True:
-            # cv_birdge로 영상 변환
             src = self.cv_bridge.compressed_imgmsg_to_cv2(img, "bgr8")
             #src = cv2.GaussianBlur(src, (3, 3), 3)
             
-            # templet기능을 쓰기 위해 회색조 영상 변환
+            # template기능을 쓰기 위해 회색조 영상 변환
             gray = cv2.cvtColor(src, cv2.COLOR_BGR2GRAY)
             
             # 사전에 촬영한 이미지 불러오기

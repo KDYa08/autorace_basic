@@ -144,7 +144,6 @@ class Line_Tracing(LifecycleNode):
                 if -0.02 <= z_pos <= 0.02:
                     z_pos = 0
                 
-                # 회전 속도에 반비례하여 직진 속도 조절 최소 직진 속도 설정
                 x_linear = max(0.18 - abs(z_pos/7), 0.02)
                 
                 if self.line_motor_state == "play" or self.line_motor_state == "stop":
@@ -152,8 +151,7 @@ class Line_Tracing(LifecycleNode):
     
                 
                 twistStamped = TwistStamped()
-                # motor_state가 play일 때만 움직임(topic으로 설정 가능)
-                # 상태에 따라 라인트레이싱 화면에 상태 표시
+                
                 if self.line_motor_state == "play":
                     twistStamped.linear.x = float(x_linear)
                     twistStamped.angular.z = float(-z_pos)
