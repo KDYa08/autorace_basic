@@ -20,24 +20,14 @@ class BlockBar(LifecycleNode):
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
         self.qos_profile = QoSProfile(depth=10)
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
         
         self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
         self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        if self.sim:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/camera/image_raw/compressed', self.blockbar_detect, self.qos_profile)
-            self.get_logger().info("sim node mode")
-        else:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.blockbar_detect, self.qos_profile)
-            self.get_logger().info("real node mode")
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.blockbar_detect, self.qos_profile)
+        self.get_logger().info("real node mode")
         
-        if self.sim:
-            self.red_lower = np.array([0, 179, 164])
-            self.red_upper = np.array([25, 255, 255])
-        else:
-            self.red_lower = np.array([0, 188, 163])
-            self.red_upper = np.array([15, 255, 223])
+        self.red_lower = np.array([0, 188, 163])
+        self.red_upper = np.array([15, 255, 223])
             
         self.traffic_sign = []
         self.traffic_img = None
@@ -98,12 +88,8 @@ class BlockBar(LifecycleNode):
             mask_red = cv2.inRange(hsv, self.red_lower, self.red_upper)
             h, w = mask_red.shape[:2]
             
-            if self.sim:
-                mask_red[0:60, 0:w] = 0
-                mask_red[122:h, 0:w] = 0
-            else:
-                mask_red[0:72, 0:w] = 0
-                mask_red[133:h, 0:w] = 0
+            mask_red[0:72, 0:w] = 0
+            mask_red[133:h, 0:w] = 0
             
             cv2.rectangle(src, (0, 66), (w, 122), (0, 255, 0), 2)
             

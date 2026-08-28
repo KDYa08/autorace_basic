@@ -22,8 +22,6 @@ class Construction(LifecycleNode):
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
         self.qos_profile = QoSProfile(depth=10)
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
         
         self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
         self.motor_subscriber = self.create_subscription(String, '/construction_motor_state', self.construction_motor_state_callback, self.qos_profile)
@@ -31,28 +29,19 @@ class Construction(LifecycleNode):
         self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
         self.odom_sbuscriber = self.create_subscription(Odometry, '/odom', self.odom_callback, self.qos_profile)
         self.Lidar_sub = self.create_subscription(LaserScan, '/scan', self.scan_callback, self.qos_profile)
-        if self.sim:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/camera/image_raw/compressed', self.img_callback, self.qos_profile)
-            self.get_logger().info("sim node mode")
-        else:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.qos_profile)
-            self.get_logger().info("real node mode")
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.qos_profile)
+        self.get_logger().info("real node mode")
         self.cmd_vel_publisher = self.create_lifecycle_publisher(TwistStamped, '/cmd_vel', self.qos_profile)
         
         # ====== 파라미터 ======
         # cloudpoint 시각화 배율
         self.visualization_scope = 200
-        if self.sim:
-            # 선속도
-            self.v = 0.05
-            # lookahead 거리, 값이 크면 부드럽게, 작으면 빠르게 움직임
-            self.lookahead = 0.1
-            # 벽과 유지할 안전거리(m)
-            self.d_safe = 0.15
-        else:
-            self.v = 0.06
-            self.lookahead = 0.18
-            self.d_safe = 0.2
+        # 선속도
+        self.v = 0.05
+        # lookahead 거리, 값이 크면 부드럽게, 작으면 빠르게 움직임
+        self.lookahead = 0.1
+        # 벽과 유지할 안전거리(m)
+        self.d_safe = 0.15
         
         # 따라갈 벽 변수
         self.follow_left_wall = False
@@ -177,52 +166,29 @@ class Construction(LifecycleNode):
                     
                     l_x = int(-x * self.visualization_scope + self.center[0])
                     l_y = int(y * self.visualization_scope + self.center[1])
-                    
-                    if self.sim:
-                        if self.follow_mode == True:
-                            if self.follow_left_wall:
-                                if 0 < angle < np.pi: 
-                                    points.append((x,y,r))
-                                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (255, 0, 0), -1)
-                                else:
-                                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (150, 0, 0), -1)
-                            else:
-                                if np.pi < angle < 2*np.pi:
-                                    points.append((x,y,r))
-                                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 255), -1)
-                                else:
-                                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 150), -1)
-                        else:
-                            if 0 < angle < 0.1*np.pi or 1.9*np.pi < angle < 2*np.pi:
-                                # 앞쪽 부분을 초록점으로 표시
+                    if self.follow_mode == True:
+                        if self.follow_left_wall:
+                            if 0 < angle < np.pi: 
+                                # 왼쪽 부분을 파란점으로 표시
                                 points.append((x,y,r))
-                                cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 255, 0), -1)
+                                cv2.circle(self.point_cloud, (l_x, l_y), 2, (255, 0, 0), -1)
                             else:
-                                cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 150, 0), -1)
+                                cv2.circle(self.point_cloud, (l_x, l_y), 2, (150, 0, 0), -1)
+                        else:
+                            if -np.pi < angle < 0:
+                                # 오른쪽 부분을 빨간점으로 표시
+                                points.append((x,y,r))
+                                cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 255), -1)
+                            else:
+                                cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 150), -1)
+                    # construction 미션을 시작하지 않았을 때
                     else:
-                        if self.follow_mode == True:
-                            if self.follow_left_wall:
-                                if 0 < angle < np.pi: 
-                                    # 왼쪽 부분을 파란점으로 표시
-                                    points.append((x,y,r))
-                                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (255, 0, 0), -1)
-                                else:
-                                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (150, 0, 0), -1)
-                            else:
-                                if -np.pi < angle < 0:
-                                    # 오른쪽 부분을 빨간점으로 표시
-                                    points.append((x,y,r))
-                                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 255), -1)
-                                else:
-                                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 150), -1)
-                        # construction 미션을 시작하지 않았을 때
+                        if -0.1*np.pi < angle < 0.1*np.pi:
+                            # 앞쪽 부분을 초록점으로 표시
+                            points.append((x,y,r))
+                            cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 255, 0), -1)
                         else:
-                            if -0.1*np.pi < angle < 0.1*np.pi:
-                                # 앞쪽 부분을 초록점으로 표시
-                                points.append((x,y,r))
-                                cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 255, 0), -1)
-                            else:
-                                cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 150, 0), -1)
+                            cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 150, 0), -1)
                 angle += scan.angle_increment
             
             try:

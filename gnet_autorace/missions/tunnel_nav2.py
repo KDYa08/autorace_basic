@@ -128,7 +128,6 @@ class Nav2Manager(LifecycleNode):
                     'launch',
                     'turtlebot3_navigation2',
                     'navigation2.launch.py',
-                    'use_sim_time:=True',
                     f'map:={map_path}',
                 ],
 

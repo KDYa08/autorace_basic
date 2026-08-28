@@ -19,29 +19,18 @@ class TrafficLight(LifecycleNode):
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
         self.qos_profile = QoSProfile(depth=10)
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
 
         # 필요한 토픽을 골라서 활성화
         # self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
         # self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
         # self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
         
-        # csi_cam 영상 구독, csi_cam pkg에서 발행 중
-        if self.sim:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/camera/image_raw/compressed', self.greenlight_ready, self.qos_profile)
-            self.get_logger().info("sim node mode")
-        else:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.greenlight_ready, self.qos_profile)
-            self.get_logger().info("real node mode")
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.greenlight_ready, self.qos_profile)
+        self.get_logger().info("real node mode")
         
         # 초록불 hsv 범위
-        if self.sim:
-            self.green_lower = np.array([0, 0, 0])
-            self.green_upper = np.array([180, 255, 255])
-        else:
-            self.green_lower = np.array([0, 0, 0])
-            self.green_upper = np.array([180, 255, 255])
+        self.green_lower = np.array([0, 0, 0])
+        self.green_upper = np.array([180, 255, 255])
         
         self.cv_bridge = CvBridge()
         

@@ -20,18 +20,12 @@ class Line_Tracing(LifecycleNode):
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
         self.qos_profile = QoSProfile(depth=10)
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
         
         self.line_motor_subscriber = self.create_subscription(String, '/line_motor_state', self.line_motor_state, self.qos_profile)
         # 라인트레이싱 할 라인 방향 지정하는 토픽
         self.direction_subscriber = self.create_subscription(String, '/direction', self.direction_decide, self.qos_profile)
-        if self.sim:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/camera/image_raw/compressed', self.line_tracing_callback, self.qos_profile)
-            self.get_logger().info("sim node mode")
-        else:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.line_tracing_callback, self.qos_profile)
-            self.get_logger().info("real node mode")
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.line_tracing_callback, self.qos_profile)
+        self.get_logger().info("real node mode")
         self.cmd_vel_publisher = self.create_lifecycle_publisher(TwistStamped, '/cmd_vel', self.qos_profile)       
         self.cv_bridge = CvBridge()
         
@@ -146,20 +140,12 @@ class Line_Tracing(LifecycleNode):
                 # output = (x - xmin)/(xmax - xmin) * (ymax - ymin) + ymin
                 z_pos = (pos + 60)/(60 + 60) * (1.4 + 1.4) - 1.4
                 
-                if self.sim:
-                    z_pos = z_pos - 0.48 if self.direction == "right" else z_pos + 0.48
-                else:
-                    z_pos = z_pos if self.direction == "right" else z_pos
-                
                 # |z_pos|가 0.02면 직진으로 판단
                 if -0.02 <= z_pos <= 0.02:
                     z_pos = 0
                 
                 # 회전 속도에 반비례하여 직진 속도 조절 최소 직진 속도 설정
-                if self.sim:
-                    x_linear = max(0.08 - abs(z_pos/9), 0.02)
-                else:
-                    x_linear = max(0.18 - abs(z_pos/7), 0.02)
+                x_linear = max(0.18 - abs(z_pos/7), 0.02)
                 
                 if self.line_motor_state == "play" or self.line_motor_state == "stop":
                     self.get_logger().info(f'z:{z_pos:.2f}, x:{x_linear:.2f}, pos:{pos}')

@@ -12,13 +12,8 @@ class OdomTest(Node):
     def __init__(self):
         super().__init__('odom_test')       
         self.qos_profile = QoSProfile(depth=10)
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
-        
-        if self.sim:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/camera/image_raw/compressed', self.img_callback, self.qos_profile)
-        else:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.qos_profile)
+
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.qos_profile)
         
         cv2.namedWindow('controls',2)
         cv2.resizeWindow('controls', 550, 150)

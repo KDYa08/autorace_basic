@@ -19,18 +19,12 @@ class ConstructionSign(LifecycleNode):
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
         self.qos_profile = QoSProfile(depth=10)
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
         
         self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
         # 라인트레이싱 할 라인 방향 지정하는 토픽
         self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
-        if self.sim:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/camera/image_raw/compressed', self.construction_sign_detect, self.qos_profile)
-            self.get_logger().info("sim node mode")
-        else:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.construction_sign_detect, self.qos_profile)
-            self.get_logger().info("real node mode")
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.construction_sign_detect, self.qos_profile)
+        self.get_logger().info("real node mode")
         
         self.traffic_sign = []
         self.traffic_img = None
@@ -92,10 +86,7 @@ class ConstructionSign(LifecycleNode):
             
             # 사전에 촬영한 이미지 불러오기
             try:
-                if self.sim:
-                    construction_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autoracemissions/sim_traffic_signs/construction.jpg', 0)
-                else:
-                    construction_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autoracemissions/traffic_signs/construction.jpg', 0)
+                construction_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autoracemissions/traffic_signs/construction.jpg', 0)
                 cv2.imshow("construction_sign", construction_template)
                 w, h = construction_template.shape[::-1]
                 box_loc = self.match_template(gray, construction_template)
@@ -138,10 +129,7 @@ class ConstructionSign(LifecycleNode):
             
             # 키보드를 이용해 이미지 캡쳐
             elif key == ord('s'):
-                if self.sim:
-                    filename = "{colcon_ws}/gnet_autorace/gnet_autoracemissions/sim_traffic_signs/construction.jpg"
-                else:
-                    filename = "{colcon_ws}/gnet_autorace/gnet_autoracemissions/traffic_signs/construction.jpg"
+                filename = "{colcon_ws}/gnet_autorace/gnet_autoracemissions/traffic_signs/construction.jpg"
                 cv2.imwrite(filename, self.traffic_img)
                 self.get_logger().info(f"construction 이미지가 저장되었습니다.")
                 

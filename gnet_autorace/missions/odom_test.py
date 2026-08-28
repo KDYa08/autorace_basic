@@ -21,9 +21,6 @@ class OdomTest(Node):
         self.Lidar_sub = self.create_subscription(LaserScan, '/scan', self.scan_callback, self.qos_profile)
         self.create_subscription(String, '/start_sign', self.start, self.qos_profile)
         
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
-        
         self.odom_status = False
         self.s_x, self.s_y = 0, 0
         self.s_roll, self.s_pitch, self.s_yaw = 0, 0, 0
@@ -76,26 +73,15 @@ class OdomTest(Node):
                 y = r * math.sin(angle)
                 l_x = int(-x * self.visualization_scope + self.center[0])
                 l_y = int(y * self.visualization_scope + self.center[1])
-                if self.sim:
-                    if 0 < angle < np.pi: # 0~180degree
-                        # 파란점, 왼쪽
-                        cv2.circle(self.point_cloud, (l_x, l_y), 2, (255, 0, 0), -1)
-                    elif np.pi < angle < 2*np.pi:
-                        # 빨간점, 오른쪽
-                        cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 255), -1)
-                    if 0 < angle < 0.1*np.pi or 1.9*np.pi < angle < 2*np.pi:
-                        # 앞쪽 부분을 초록점으로 표시
-                        cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 255, 0), -1)
-                else:
-                    if 0 < angle < np.pi: # 0~180degree
-                        # 파란점, 왼쪽
-                        cv2.circle(self.point_cloud, (l_x, l_y), 2, (255, 0, 0), -1)
-                    elif -np.pi < angle < 0:
-                        # 빨간점, 오른쪽
-                        cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 255), -1)
-                    if -0.1*np.pi < angle < 0.1*np.pi:
-                        # 앞쪽 부분을 초록점으로 표시
-                        cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 255, 0), -1)
+                if 0 < angle < np.pi: # 0~180degree
+                    # 파란점, 왼쪽
+                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (255, 0, 0), -1)
+                elif -np.pi < angle < 0:
+                    # 빨간점, 오른쪽
+                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 255), -1)
+                if -0.1*np.pi < angle < 0.1*np.pi:
+                    # 앞쪽 부분을 초록점으로 표시
+                    cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 255, 0), -1)
             angle += scan.angle_increment
         
         cv2.circle(self.point_cloud, self.center, 10, (255, 255, 255), -1)

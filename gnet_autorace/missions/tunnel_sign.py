@@ -19,17 +19,11 @@ class TunnelSign(LifecycleNode):
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
         self.qos_profile = QoSProfile(depth=10)
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
         
         self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
         self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        if self.sim:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/camera/image_raw/compressed', self.tunnel_sign_detect, self.qos_profile)
-            self.get_logger().info("sim node mode")
-        else:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.tunnel_sign_detect, self.qos_profile)
-            self.get_logger().info("real node mode")
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.tunnel_sign_detect, self.qos_profile)
+        self.get_logger().info("real node mode")
         
         self.traffic_sign = []
         self.traffic_img = None
@@ -91,10 +85,7 @@ class TunnelSign(LifecycleNode):
             
             # 사전에 촬영한 이미지 불러오기
             try:
-                if self.sim:
-                    tunnel_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/sim_traffic_signs/tunnel.jpg', 0)
-                else:
-                    tunnel_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/tunnel.jpg', 0)
+                tunnel_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/tunnel.jpg', 0)
                 cv2.imshow("tunnel_sign", tunnel_template)
                 w, h = tunnel_template.shape[::-1]
                 box_loc = self.match_template(gray, tunnel_template)
@@ -139,10 +130,7 @@ class TunnelSign(LifecycleNode):
             
             # 키보드를 이용해 이미지 캡쳐
             elif key == ord('s'):
-                if self.sim:
-                    filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/sim_traffic_signs/tunnel.jpg"
-                else:
-                    filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/tunnel.jpg"
+                filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/tunnel.jpg"
                 cv2.imwrite(filename, self.traffic_img)
                 self.get_logger().info(f"tunnel 이미지가 저장되었습니다.")
                 

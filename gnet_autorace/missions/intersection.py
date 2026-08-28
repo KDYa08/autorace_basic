@@ -20,8 +20,6 @@ class Intersection(LifecycleNode):
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
         self.qos_profile = QoSProfile(depth=10)
-        self.declare_parameter('sim_bool', False)
-        self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
                 
         self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)                
         # 미션 완료 시 발행할 토픽, core프로그램에서 구독 중
@@ -29,12 +27,8 @@ class Intersection(LifecycleNode):
         # 라인트레이싱 할 라인 방향 지정하는 토픽
         self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
         # csi_cam 영상 구독, csi_cam pkg에서 발행 중
-        if self.sim:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/camera/image_raw/compressed', self.direction_detect, self.qos_profile)
-            self.get_logger().info("sim node mode")
-        else:
-            self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.direction_detect, self.qos_profile)
-            self.get_logger().info("real node mode")
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.direction_detect, self.qos_profile)
+        self.get_logger().info("real node mode")
         
         # 표지판 이미지의 시작 좌표와 끝좌표를 저장할 리스트
         self.traffic_sign = []
@@ -101,10 +95,7 @@ class Intersection(LifecycleNode):
             
             try:
                 # 사전에 촬영한 표지판 이미지 불러오기
-                if self.sim:
-                    L_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/sim_traffic_signs/intersection_left.jpg', 0)
-                else:
-                    L_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/intersection_left.jpg', 0)
+                L_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/intersection_left.jpg', 0)
                 cv2.imshow("left_sign", L_template)
                 # 매칭 결과 중 임계값이 넘는 값들만 저장
                 w, h = L_template.shape[::-1]
@@ -133,11 +124,8 @@ class Intersection(LifecycleNode):
                 cv2.imshow("left_sign", L_template)
                 #self.get_logger().info(f"{e}")
             
-            try:   
-                if self.sim:
-                    R_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/sim_traffic_signs/intersection_right.jpg', 0)
-                else: 
-                    R_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/intersection_right.jpg', 0)
+            try:
+                R_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/intersection_right.jpg', 0)
                 cv2.imshow("right_sign", R_template)
                 w, h = R_template.shape[::-1]
                 box_loc = self.match_template(gray, R_template)
@@ -183,18 +171,12 @@ class Intersection(LifecycleNode):
             
             # 키보드를 이용해 이미지 캡쳐
             elif key == ord('a'):
-                if self.sim:
-                    filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/sim_traffic_signs/intersection_left.jpg"
-                else:
-                    filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/intersection_left.jpg"
+                filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/intersection_left.jpg"
                 cv2.imwrite(filename, self.traffic_img)
                 self.get_logger().info("left 이미지가 저장되었습니다.")
             
             elif key == ord('d'):
-                if self.sim:
-                    filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/sim_traffic_signs/intersection_right.jpg"
-                else:
-                    filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/intersection_right.jpg"
+                filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/intersection_right.jpg"
                 cv2.imwrite(filename, self.traffic_img)
                 self.get_logger().info("right 이미지가 저장되었습니다.")
     

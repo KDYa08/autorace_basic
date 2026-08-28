@@ -17,7 +17,6 @@ class MissionsCore(Node):
         self.create_subscription(String, '/mission_change', self.mission_change, qos_profile)
         
         # on sign
-        '''
         self.missions = [
         'line_tracing', 
         'traffic_light', 
@@ -29,39 +28,6 @@ class MissionsCore(Node):
         'blockbar', 
         'tunnel_sign', 
         'tunnel']
-        '''
-        
-        # no sign
-        
-        self.missions = [
-        'line_tracing', 
-        'traffic_light', 
-        'intersection',  
-        'construction', 
-        'parking', 
-        'blockbar',  
-        'tunnel']
-        
-        # rtree test
-        self.missions = [
-        'line_tracing', 
-        'traffic_light', 
-        'intersection',
-        'construction_sign',  
-        'construction',
-        'parking_sign', 
-        'parking']
-        
-        # skip
-        '''
-        self.missions = [
-        'line_tracing', 
-        'construction', 
-        'parking_sign', 
-        'parking', 
-        'blockbar',  
-        'tunnel']
-        '''
         
         self.mission_clients = {name: self.create_client(ChangeState, f'/{name}/change_state') for name in self.missions}
 
