@@ -13,8 +13,6 @@ import numpy as np
 import cv2
 import math
 
-# consturction 미션 시작 기점은 전방에 장애물이 감지 됐을 때로 가정
-# 라이더로 감지한 벽을 일차함수로 변환하여 평행 이동하여 특정 거리 앞의 교점으로 이동
 class Construction(LifecycleNode):
     def __init__(self):
         super().__init__('construction')
@@ -28,13 +26,9 @@ class Construction(LifecycleNode):
         self.sim = self.get_parameter('sim_bool').get_parameter_value().bool_value
         
         self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
-        # construction 모터 상태 활성화/비활성화 topic
         self.motor_subscriber = self.create_subscription(String, '/construction_motor_state', self.construction_motor_state_callback, self.qos_profile)
-        # construction 탈출 후 따라갈 라인 지정
         self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
-        # 라인 트레이싱 모터 활성화/비활성화 topic, construction 모터 명령과 라인트레이싱 모터 명령이 겹치지 않도록 하기 위함
         self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        # 미션 진행도를 파악하기 위해 odom topic 구독
         self.odom_sbuscriber = self.create_subscription(Odometry, '/odom', self.odom_callback, self.qos_profile)
         self.Lidar_sub = self.create_subscription(LaserScan, '/scan', self.scan_callback, self.qos_profile)
         if self.sim:
@@ -68,7 +62,6 @@ class Construction(LifecycleNode):
         
         self.s_x, self.s_y = 0, 0
         
-        # opencv로 시각화를 위해 창 크기 설정
         self.width, self.height = 550, 550
         self.point_cloud = np.zeros((self.height, self.width, 3), dtype=np.uint8)
         self.center = (self.width // 2, self.height // 2)
@@ -139,11 +132,9 @@ class Construction(LifecycleNode):
     
     def odom_callback(self, odom):
         if self.activate == True:
-            # construction 미션 시작 전까지 시작 위치 업데이트
             if self.follow_mode == False:
                 self.s_x, self.s_y = odom.pose.pose.position.x, odom.pose.pose.position.y
             elif self.follow_mode == True:
-                # construction 미션 시작 후 시작 위치와 현재 위치의 변위를 게산
                 c_x, c_y = odom.pose.pose.position.x, odom.pose.pose.position.y
                 distance = math.sqrt((c_x - self.s_x)**2 + (c_y - self.s_y)**2)
                 self.get_logger().info(f'distance : {distance:.2f}m')
@@ -169,8 +160,6 @@ class Construction(LifecycleNode):
                 
                 # 변위가 0.55m일 때(중간 지점)
                 elif distance >= 0.55 and self.checkpoint == False:
-                    # 따라가는 벽 방향 변경
-                    #self.construction_motor_state = 'stop'
                     self.follow_left_wall = False if self.follow_left_wall else True
                     self.checkpoint = True
 
@@ -181,34 +170,28 @@ class Construction(LifecycleNode):
             angle = scan.angle_min
             points = []
             
-            # 각도별 거리를 이용하여 좌표를 구하고 시각화
             for r in scan.ranges:
                 if 0.05 <= r <= 0.5:
                     x = r * math.cos(angle)
                     y = r * math.sin(angle)
                     
-                    # cloudpoint 화면에 맞게 비율과 좌표 변경
                     l_x = int(-x * self.visualization_scope + self.center[0])
                     l_y = int(y * self.visualization_scope + self.center[1])
                     
-                    # construction 미션 진행 중일 때
                     if self.sim:
                         if self.follow_mode == True:
                             if self.follow_left_wall:
                                 if 0 < angle < np.pi: 
-                                    # 왼쪽 부분을 파란점으로 표시
                                     points.append((x,y,r))
                                     cv2.circle(self.point_cloud, (l_x, l_y), 2, (255, 0, 0), -1)
                                 else:
                                     cv2.circle(self.point_cloud, (l_x, l_y), 2, (150, 0, 0), -1)
                             else:
                                 if np.pi < angle < 2*np.pi:
-                                    # 오른쪽 부분을 빨간점으로 표시
                                     points.append((x,y,r))
                                     cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 255), -1)
                                 else:
                                     cv2.circle(self.point_cloud, (l_x, l_y), 2, (0, 0, 150), -1)
-                        # construction 미션을 시작하지 않았을 때
                         else:
                             if 0 < angle < 0.1*np.pi or 1.9*np.pi < angle < 2*np.pi:
                                 # 앞쪽 부분을 초록점으로 표시
@@ -243,13 +226,10 @@ class Construction(LifecycleNode):
                 angle += scan.angle_increment
             
             try:
-                # 좌표를 numpy array로 저장
                 points = np.array(points)
-                # 감지된 점들중 최솟값을 저자
                 front_distance = min(points[:, 2])
                 #self.get_logger().info(f"{front_distance}")
                 
-                # 최솟값이 0.35m이하이고 미션 시작 전이면 미션 시작
                 if front_distance <= 0.35 and self.follow_mode == False:
                     self.follow_mode = True
                     line_motor_msg = String()
@@ -261,22 +241,15 @@ class Construction(LifecycleNode):
             except Exception as e:
                 pass
             
-            # construction 미션 진행 중일 때
             if self.follow_mode == True:
-                # 안정성을 위해 감지된 점이 5개 미만이면 함수 조기 종료
                 if len(points) < 5:
                     return
-                # 감지된 좌표들을 그룹화하여 x, y좌표를 분리하여 저장
                 x, y = self.object_grouping(points)
-                # 좌표들을 최소자승법을 이용해 직선을 구하하고 안전거리 만큼 평행이동하여 벽과 나란히 이동하는 경로 생성
                 a, b_line, c_offset = self.find_object_line(x, y)
-                # 경로 위에 로봇이 목표 지점으로 정할 좌표 계산
-                x_L, y_L = self.find_goal_coordinate(a, b_line, c_offset)
-                # 목표 좌표까지 이동하기 위해 필요한 회전값 게산  
+                x_L, y_L = self.find_goal_coordinate(a, b_line, c_offset)  
                 omega = self.tranform_coordinate_to_vector(x_L, y_L)
                 
                 cmd = TwistStamped()
-                # construction 모터가 활성화 상태일 때
                 if self.construction_motor_state == 'play':
                     cmd.linear.x = self.v
                     cmd.angular.z = omega * 1.2
