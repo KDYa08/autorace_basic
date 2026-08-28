@@ -92,41 +92,32 @@ class Line_Tracing(LifecycleNode):
             gray = cv2.cvtColor(dst, cv2.COLOR_BGR2GRAY)
             h, w = gray.shape[:2]
             
-            # 라인트레이싱 할 영역 높이 설정
             roi_h_L = h*8//9
             roi_h_R = h*8//9
             
-            # x, y 외곽선 검출후 영상 병합
             sobelx = cv2.Sobel(gray, cv2.CV_8U, 2, 0, 5)
             sobely = cv2.Sobel(gray, cv2.CV_8U, 0, 2, 5)
             sobelxy = cv2.bitwise_or(sobelx, sobely)
             
-            # 라인트레이싱 방향에 따라 좌우 영역 슬라이싱(topic으로 설정 가능)
             if self.direction == 'left':
-                # 라인트레이싱 영역 슬라이싱
                 sobelxy[0:roi_h_L-10, 0:w] = 0
                 sobelxy[roi_h_L+10:h, 0:w] = 0
                 sobelxy[0:h, w//2:w] = 0
             elif self.direction == 'right':
-                # 라인트레이싱 영역 슬라이싱
                 sobelxy[0:roi_h_R-10, 0:w] = 0
                 sobelxy[roi_h_R+10:h, 0:w] = 0
                 sobelxy[0:h, 0:w//2] = 0
             
-            # morpholozy 연산 수행 후 이진화
             kernel = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
             dilate = cv2.dilate(sobelxy, kernel, anchor=(-1, -1), iterations=1)
             _, thresh = cv2.threshold(dilate, 20, 255, cv2.THRESH_BINARY)
             
-            # 외곽선 검출
             contours = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
             
-            # 검출된 라인의 x좌표를 저장할 List
             cx = []
             for i in contours:
                 
                 M = cv2.moments(i)
-                # moment 영역이 10 이상일 때 중점 좌표 기록 후 시각화
                 if int(M['m00']) >= 10:
                     cX = int(M['m10'] / M['m00'])
                     
@@ -155,7 +146,6 @@ class Line_Tracing(LifecycleNode):
                 # output = (x - xmin)/(xmax - xmin) * (ymax - ymin) + ymin
                 z_pos = (pos + 60)/(60 + 60) * (1.4 + 1.4) - 1.4
                 
-                # 보정값
                 if self.sim:
                     z_pos = z_pos - 0.48 if self.direction == "right" else z_pos + 0.48
                 else:
