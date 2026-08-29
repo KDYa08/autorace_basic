@@ -131,7 +131,7 @@ class BlockBar(LifecycleNode):
                     self.line_motor_publisher.publish(msg)
                     self.block_detect = True
                 else:
-                    if self.block_detect and abs(pos1 - pose) <= 30:
+                    if self.block_detect and abs(pos1 - pos2) <= 30:
                         self.get_logger().info("Let's go")
                         self.activate = False
                         msg = String()
