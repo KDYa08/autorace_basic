@@ -13,34 +13,34 @@ def generate_launch_description():
     return LaunchDescription(
         [
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "line_tracing"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "line_tracing"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "traffic_light"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "traffic_light"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "intersection"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "intersection"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "construction_sign"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "construction_sign"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "construction"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "construction"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "parking_sign"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "parking_sign"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "parking"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "parking"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "blockbar"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "blockbar"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "tunnel_sign"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "tunnel_sign"], output="screen"
             ),
             ExecuteProcess(
-                cmd=["ros2", "run", "gnet_autorace", "tunnel_nav2"], output="screen"
+                cmd=["ros2", "run", "autorace_basic", "tunnel_nav2"], output="screen"
             )
         ]
     )

@@ -2,7 +2,7 @@ import os
 from glob import glob
 from setuptools import find_packages, setup
 
-package_name = 'gnet_autorace'
+package_name = 'autorace_basic'
 
 setup(
     name=package_name,
@@ -27,19 +27,19 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'odom_test = gnet_autorace.missions.odom_test:main',
-            'hsv_trackbar = gnet_autorace.missions.hsv_trackbar_ros:main',
-            'line_tracing = gnet_autorace.missions.line_tracing:main',
-            'core = gnet_autorace.core.core:main',
-            'traffic_light = gnet_autorace.missions.traffic_light:main',
-            'intersection = gnet_autorace.missions.intersection:main',
-            'construction_sign = gnet_autorace.missions.construction_sign:main',
-            'construction = gnet_autorace.missions.construction:main',
-            'parking_sign = gnet_autorace.missions.parking_sign:main',
-            'parking = gnet_autorace.missions.parking:main',
-            'blockbar = gnet_autorace.missions.blockbar:main',
-            'tunnel_sign = gnet_autorace.missions.tunnel_sign:main',
-            'tunnel_nav2 = gnet_autorace.missions.tunnel_nav2:main'
+            'odom_test = autorace_basic.missions.odom_test:main',
+            'hsv_trackbar = autorace_basic.missions.hsv_trackbar_ros:main',
+            'line_tracing = autorace_basic.missions.line_tracing:main',
+            'core = autorace_basic.core.core:main',
+            'traffic_light = autorace_basic.missions.traffic_light:main',
+            'intersection = autorace_basic.missions.intersection:main',
+            'construction_sign = autorace_basic.missions.construction_sign:main',
+            'construction = autorace_basic.missions.construction:main',
+            'parking_sign = autorace_basic.missions.parking_sign:main',
+            'parking = autorace_basic.missions.parking:main',
+            'blockbar = autorace_basic.missions.blockbar:main',
+            'tunnel_sign = autorace_basic.missions.tunnel_sign:main',
+            'tunnel_nav2 = autorace_basic.missions.tunnel_nav2:main'
         ],
     },
 )

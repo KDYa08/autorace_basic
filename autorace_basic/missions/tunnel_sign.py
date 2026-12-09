@@ -10,9 +10,9 @@ from cv_bridge import CvBridge
 import numpy as np
 import cv2
 
-class ParkingSign(LifecycleNode):
+class TunnelSign(LifecycleNode):
     def __init__(self):
-        super().__init__('parking_sign')
+        super().__init__('tunnel_sign')
         self.get_logger().info('Lifecycle node created.')
         self.activate = False
 
@@ -21,10 +21,8 @@ class ParkingSign(LifecycleNode):
         self.qos_profile = QoSProfile(depth=10)
         
         self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
-        # 라인트레이싱 할 라인 방향 지정하는 토픽
-        self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
         self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.parking_sign_detect, self.qos_profile)
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.tunnel_sign_detect, self.qos_profile)
         self.get_logger().info("real node mode")
         
         self.traffic_sign = []
@@ -41,7 +39,6 @@ class ParkingSign(LifecycleNode):
         self.get_logger().info('Activating...')
         self.activate = True
         self.mission_state_publisher.on_activate(state)
-        self.direction_publisher.on_activate(state)
         self.line_motor_publisher.on_activate(state)
         
         self.get_logger().info('Activating Complete')
@@ -51,7 +48,6 @@ class ParkingSign(LifecycleNode):
         self.get_logger().info('Deactivating...')
         self.activate = False
         self.mission_state_publisher.on_deactivate(state)
-        self.direction_publisher.on_deactivate(state)
         self.line_motor_publisher.on_deactivate(state)
         cv2.destroyAllWindows()
         
@@ -62,7 +58,6 @@ class ParkingSign(LifecycleNode):
         self.get_logger().info('CleanUp...')
         
         self.destroy_publisher(self.mission_state_publisher)
-        self.destroy_publisher(self.direction_publisher)
         self.destroy_publisher(self.line_motor_publisher)
         
         self.get_logger().info('CleanUp Complete')
@@ -73,25 +68,26 @@ class ParkingSign(LifecycleNode):
         self.activate = False
         
         self.destroy_publisher(self.mission_state_publisher)
-        self.destroy_publisher(self.direction_publisher)
         self.destroy_publisher(self.line_motor_publisher)
         
         cv2.destroyAllWindows()
         self.get_logger().info('Shutdowning Complete')
         return super().on_shutdown(state)
     
-    def parking_sign_detect(self, img):
+    def tunnel_sign_detect(self, img):
         if self.activate == True:
             src = self.cv_bridge.compressed_imgmsg_to_cv2(img, "bgr8")
             #src = cv2.GaussianBlur(src, (3, 3), 3)
             
+            # template기능을 쓰기 위해 회색조 영상 변환
             gray = cv2.cvtColor(src, cv2.COLOR_BGR2GRAY)
             
+            # 사전에 촬영한 이미지 불러오기
             try:
-                parking_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/parking.jpg', 0)
-                cv2.imshow("parking_sign", parking_template)
-                w, h = parking_template.shape[::-1]
-                box_loc = self.match_template(gray, parking_template)
+                tunnel_template = cv2.imread('{colcon_ws}/autorace_basic/autorace_basic/missions/traffic_signs/tunnel.jpg', 0)
+                cv2.imshow("tunnel_sign", tunnel_template)
+                w, h = tunnel_template.shape[::-1]
+                box_loc = self.match_template(gray, tunnel_template)
                 
                 # 검출된 박스 시각화 후 방향 판단
                 for box in zip(*box_loc[::-1]):
@@ -99,29 +95,29 @@ class ParkingSign(LifecycleNode):
                     ex, ey = sx+ w, sy + h
                     cv2.rectangle(src, (sx, sy), (ex, ey), (0, 255, 0), 1)
                     msg = String()
-                    #msg.data = 'stop'
-                    #self.line_motor_publisher.publish(msg)
-                    msg.data = 'left'
-                    self.direction_publisher.publish(msg)
-                    self.get_logger().info("parking sign check!")
-                    msg.data = 'parking_sign'
+                    msg.data = 'stop'
+                    self.line_motor_publisher.publish(msg)
+                    msg.data = 'tunnel'
+                    self.line_motor_publisher.publish(msg)
+                    self.get_logger().info("tunnel sign check!")
+                    msg.data = 'tunnel_sign'
                     self.activate = False
                     cv2.destroyAllWindows()
                     self.mission_state_publisher.publish(msg)
                     return
                     
             except Exception as e:
-                parking_template = cv2.imread('{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/empty_img.jpg', 0)
-                cv2.imshow("parking_sign", parking_template)
+                tunnel_template = cv2.imread('{colcon_ws}/autorace_basic/autorace_basic/missions/traffic_signs/empty_img.jpg', 0)
+                cv2.imshow("tunnel_sign", tunnel_template)
                 #self.get_logger().info(f"{e}")
             
             try:
                 self.traffic_img = src[self.traffic_sign[0][1]:self.traffic_sign[1][1], self.traffic_sign[0][0]:self.traffic_sign[1][0]].copy()
                 cv2.rectangle(src, self.traffic_sign[0], self.traffic_sign[1], (0, 255, 0), 2)
-                cv2.imshow('parking_sign', self.traffic_img)
+                cv2.imshow('tunnel_sign', self.traffic_img)
             except Exception as e:
+                self.get_logger().info(f"{e}")
                 pass
-                #self.get_logger().info(f"{e}")
             
             cv2.imshow('src', src)
             key = cv2.waitKey(1) & 0xFF
@@ -133,16 +129,16 @@ class ParkingSign(LifecycleNode):
             
             # 키보드를 이용해 이미지 캡쳐
             elif key == ord('s'):
-                filename = "{colcon_ws}/gnet_autorace/gnet_autorace/missions/traffic_signs/parking.jpg"
+                filename = "{colcon_ws}/autorace_basic/autorace_basic/missions/traffic_signs/tunnel.jpg"
                 cv2.imwrite(filename, self.traffic_img)
-                self.get_logger().info(f"parking 이미지가 저장되었습니다.")
+                self.get_logger().info(f"tunnel 이미지가 저장되었습니다.")
                 
     def match_template(self, gray, template):
         w, h = template.shape[::-1]
                 
         # 매칭 결과 저장
         result = cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED)
-        thresh = 0.8
+        thresh = 0.6
         # 매칭 결과(인덱스에 유사도가 저장) 중 임계값이 넘는 값들만 저장
         box_loc = np.where(result >= thresh)
         
@@ -157,7 +153,7 @@ class ParkingSign(LifecycleNode):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = ParkingSign()
+    node = TunnelSign()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
