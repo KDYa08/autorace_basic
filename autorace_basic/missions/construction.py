@@ -1,6 +1,6 @@
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import QoSProfile
+from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
 from rclpy.lifecycle import LifecycleNode
 from rclpy.lifecycle import State, TransitionCallbackReturn
 from std_msgs.msg import String
@@ -21,17 +21,24 @@ class Construction(LifecycleNode):
 
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
-        self.qos_profile = QoSProfile(depth=10)
+        self.sensor_qos_profile = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT, 
+            history=HistoryPolicy.KEEP_LAST, 
+            depth=10, 
+            durability=DurabilityPolicy.VOLATILE
+        )
+
+        self.topic_qos_profile = QoSProfile(depth=10)
         
-        self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
-        self.motor_subscriber = self.create_subscription(String, '/construction_motor_state', self.construction_motor_state_callback, self.qos_profile)
-        self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
-        self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        self.odom_sbuscriber = self.create_subscription(Odometry, '/odom', self.odom_callback, self.qos_profile)
-        self.Lidar_sub = self.create_subscription(LaserScan, '/scan', self.scan_callback, self.qos_profile)
-        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.qos_profile)
+        self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.topic_qos_profile)
+        self.motor_subscriber = self.create_subscription(String, '/construction_motor_state', self.construction_motor_state_callback, self.topic_qos_profile)
+        self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.topic_qos_profile)
+        self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.topic_qos_profile)
+        self.odom_sbuscriber = self.create_subscription(Odometry, '/odom', self.odom_callback, self.sensor_qos_profile)
+        self.Lidar_sub = self.create_subscription(LaserScan, '/scan', self.scan_callback, self.sensor_qos_profile)
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.sensor_qos_profile)
         self.get_logger().info("real node mode")
-        self.cmd_vel_publisher = self.create_lifecycle_publisher(TwistStamped, '/cmd_vel', self.qos_profile)
+        self.cmd_vel_publisher = self.create_lifecycle_publisher(TwistStamped, '/cmd_vel', self.topic_qos_profile)
         
         # ====== 파라미터 ======
         # cloudpoint 시각화 배율

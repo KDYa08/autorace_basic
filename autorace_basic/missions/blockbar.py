@@ -1,6 +1,6 @@
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import QoSProfile
+from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
 from rclpy.lifecycle import LifecycleNode
 from rclpy.lifecycle import State, TransitionCallbackReturn
 from std_msgs.msg import String
@@ -19,11 +19,19 @@ class BlockBar(LifecycleNode):
 
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
-        self.qos_profile = QoSProfile(depth=10)
         
-        self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
-        self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.blockbar_detect, self.qos_profile)
+        self.sensor_qos_profile = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT, 
+            history=HistoryPolicy.KEEP_LAST, 
+            depth=10, 
+            durability=DurabilityPolicy.VOLATILE
+        )
+
+        self.topic_qos_profile = QoSProfile(depth=10)
+        
+        self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.topic_qos_profile)
+        self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.topic_qos_profile)
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.blockbar_detect, self.sensor_qos_profile)
         self.get_logger().info("real node mode")
         
         self.red_lower = np.array([0, 188, 163])
