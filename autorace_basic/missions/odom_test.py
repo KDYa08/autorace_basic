@@ -14,12 +14,20 @@ import math
 
 class OdomTest(Node):
     def __init__(self):
-        super().__init__('odom_test')       
-        self.qos_profile = QoSProfile(depth=10)
-        self.odom_sbuscriber = self.create_subscription(Odometry, '/odom', self.odom_callback, self.qos_profile)
-        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.qos_profile)
-        self.Lidar_sub = self.create_subscription(LaserScan, '/scan', self.scan_callback, self.qos_profile)
-        self.create_subscription(String, '/start_sign', self.start, self.qos_profile)
+        super().__init__('odom_test')
+        self.sensor_qos_profile = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT, 
+            history=HistoryPolicy.KEEP_LAST, 
+            depth=10, 
+            durability=DurabilityPolicy.VOLATILE
+        )
+
+        self.topic_qos_profile = QoSProfile(depth=10)
+
+        self.odom_sbuscriber = self.create_subscription(Odometry, '/odom', self.odom_callback, self.sensor_qos_profile)
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.sensor_qos_profile)
+        self.Lidar_sub = self.create_subscription(LaserScan, '/scan', self.scan_callback, self.sensor_qos_profile)
+        self.create_subscription(String, '/start_sign', self.start, self.topic_qos_profile)
         
         self.odom_status = False
         self.s_x, self.s_y = 0, 0

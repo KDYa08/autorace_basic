@@ -19,14 +19,21 @@ class Line_Tracing(LifecycleNode):
 
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
-        self.qos_profile = QoSProfile(depth=10)
+        self.sensor_qos_profile = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT, 
+            history=HistoryPolicy.KEEP_LAST, 
+            depth=10, 
+            durability=DurabilityPolicy.VOLATILE
+        )
+
+        self.topic_qos_profile = QoSProfile(depth=10)
         
-        self.line_motor_subscriber = self.create_subscription(String, '/line_motor_state', self.line_motor_state, self.qos_profile)
+        self.line_motor_subscriber = self.create_subscription(String, '/line_motor_state', self.line_motor_state, self.topic_qos_profile)
         # 라인트레이싱 할 라인 방향 지정하는 토픽
-        self.direction_subscriber = self.create_subscription(String, '/direction', self.direction_decide, self.qos_profile)
-        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.line_tracing_callback, self.qos_profile)
+        self.direction_subscriber = self.create_subscription(String, '/direction', self.direction_decide, self.topic_qos_profile)
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.line_tracing_callback, self.sensor_qos_profile)
         self.get_logger().info("real node mode")
-        self.cmd_vel_publisher = self.create_lifecycle_publisher(TwistStamped, '/cmd_vel', self.qos_profile)       
+        self.cmd_vel_publisher = self.create_lifecycle_publisher(TwistStamped, '/cmd_vel', self.topic_qos_profile)
         self.cv_bridge = CvBridge()
         
         # stop : 라인트레이싱 모터 비활성화

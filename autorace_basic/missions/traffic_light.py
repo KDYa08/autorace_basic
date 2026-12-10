@@ -18,14 +18,21 @@ class TrafficLight(LifecycleNode):
 
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
-        self.qos_profile = QoSProfile(depth=10)
+        self.sensor_qos_profile = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT, 
+            history=HistoryPolicy.KEEP_LAST, 
+            depth=10, 
+            durability=DurabilityPolicy.VOLATILE
+        )
+
+        self.topic_qos_profile = QoSProfile(depth=10)
 
         # 필요한 토픽을 골라서 활성화
-        # self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
-        # self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        # self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
+        # self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.topic_qos_profile)
+        # self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.topic_qos_profile)
+        # self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.topic_qos_profile)
         
-        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.greenlight_ready, self.qos_profile)
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.greenlight_ready, self.sensor_qos_profile)
         self.get_logger().info("real node mode")
         
         # 초록불 hsv 범위

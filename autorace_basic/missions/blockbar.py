@@ -19,7 +19,6 @@ class BlockBar(LifecycleNode):
 
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
-        
         self.sensor_qos_profile = QoSProfile(
             reliability=ReliabilityPolicy.BEST_EFFORT, 
             history=HistoryPolicy.KEEP_LAST, 

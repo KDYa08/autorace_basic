@@ -22,16 +22,23 @@ class Parking(LifecycleNode):
         
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
-        self.qos_profile = QoSProfile(depth=10)
+        self.sensor_qos_profile = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT, 
+            history=HistoryPolicy.KEEP_LAST, 
+            depth=10, 
+            durability=DurabilityPolicy.VOLATILE
+        )
+
+        self.topic_qos_profile = QoSProfile(depth=10)
         
-        self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
-        self.odom_sbuscriber = self.create_subscription(Odometry, '/odom', self.odom_callback, self.qos_profile)
-        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.qos_profile)
+        self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.topic_qos_profile)
+        self.odom_sbuscriber = self.create_subscription(Odometry, '/odom', self.odom_callback, self.sensor_qos_profile)
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.img_callback, self.sensor_qos_profile)
         self.get_logger().info("real node mode")
-        self.create_subscription(String, '/parking_action', self.check_action, self.qos_profile)
-        self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
-        self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        self.cmd_vel_publisher = self.create_lifecycle_publisher(TwistStamped, '/cmd_vel', self.qos_profile)
+        self.create_subscription(String, '/parking_action', self.check_action, self.topic_qos_profile)
+        self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.topic_qos_profile)
+        self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.topic_qos_profile)
+        self.cmd_vel_publisher = self.create_lifecycle_publisher(TwistStamped, '/cmd_vel', self.topic_qos_profile)
         
         self.checkpoint = False
         self.checkpoint_num = 0

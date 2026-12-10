@@ -18,13 +18,20 @@ class ParkingSign(LifecycleNode):
 
     def on_configure(self, state: State):
         self.get_logger().info('Configuring...')
-        self.qos_profile = QoSProfile(depth=10)
+        self.sensor_qos_profile = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT, 
+            history=HistoryPolicy.KEEP_LAST, 
+            depth=10, 
+            durability=DurabilityPolicy.VOLATILE
+        )
+
+        self.topic_qos_profile = QoSProfile(depth=10)
         
-        self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.qos_profile)
+        self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.topic_qos_profile)
         # 라인트레이싱 할 라인 방향 지정하는 토픽
-        self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.qos_profile)
-        self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.qos_profile)
-        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.parking_sign_detect, self.qos_profile)
+        self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.topic_qos_profile)
+        self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.topic_qos_profile)
+        self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.parking_sign_detect, self.sensor_qos_profile)
         self.get_logger().info("real node mode")
         
         self.traffic_sign = []
