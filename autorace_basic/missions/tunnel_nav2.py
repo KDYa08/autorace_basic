@@ -10,7 +10,7 @@ from geometry_msgs.msg import PoseWithCovarianceStamped
 from lifecycle_msgs.srv import GetState
 from lifecycle_msgs.msg import State
 from nav2_msgs.action import NavigateToPose
-from std_msgs.msg import String, Int32
+from std_msgs.msg import String, Float32
 
 import math
 import signal
@@ -41,7 +41,7 @@ class Nav2Manager(LifecycleNode):
 
         self.mission_state_publisher = self.create_lifecycle_publisher(String, '/mission_state', self.topic_qos_profile)
         self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.topic_qos_profile)
-        self.wing_publisher = self.create_lifecycle_publihser(Int32, '/xl330/command', self.topic_qos_profile)
+        self.wing_publisher = self.create_lifecycle_publihser(Float32, '/xl330/command', self.topic_qos_profile)
         
         self.initial_pose_publisher = self.create_publisher(PoseWithCovarianceStamped, '/initialpose', self.topic_qos_profile)
         self.goal_client = ActionClient(self, NavigateToPose, '/navigate_to_pose', callback_group=self.callback_group)
@@ -83,8 +83,8 @@ class Nav2Manager(LifecycleNode):
         self.wing_publisher.on_activate(state)
 
         # 시작할 때 날개 위치 변경
-        msg = Int32()
-        msg.data = -np.pi / 2
+        msg = Float32()
+        msg.data = -np.pi / 3
         self.wing_publisher.publish(msg)
         self.start_nav2()
 
