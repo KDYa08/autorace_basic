@@ -3,7 +3,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
 from rclpy.lifecycle import LifecycleNode
 from rclpy.lifecycle import State, TransitionCallbackReturn
-from std_msgs.msg import String
+from std_msgs.msg import String, Int32
 from sensor_msgs.msg import CompressedImage
 from cv_bridge import CvBridge
 
@@ -31,6 +31,8 @@ class ParkingSign(LifecycleNode):
         # 라인트레이싱 할 라인 방향 지정하는 토픽
         self.direction_publisher = self.create_lifecycle_publisher(String, '/direction', self.topic_qos_profile)
         self.line_motor_publisher = self.create_lifecycle_publisher(String, '/line_motor_state', self.topic_qos_profile)
+        self.wing_publisher = self.create_lifecycle_publihser(Int32, '/xl330/command', self.topic_qos_profile)
+        
         self.CompressedImage = self.create_subscription(CompressedImage, '/csi_camera1/compressed', self.parking_sign_detect, self.sensor_qos_profile)
         self.get_logger().info("real node mode")
         
@@ -50,6 +52,12 @@ class ParkingSign(LifecycleNode):
         self.mission_state_publisher.on_activate(state)
         self.direction_publisher.on_activate(state)
         self.line_motor_publisher.on_activate(state)
+        self.wing_publisher.on_activate(state)
+
+        # 시작할 때 날개 위치 변경
+        msg = Int32()
+        msg.data = np.pi / 2
+        self.wing_publisher.publish(msg)
         
         self.get_logger().info('Activating Complete')
         return super().on_activate(state)
@@ -60,6 +68,7 @@ class ParkingSign(LifecycleNode):
         self.mission_state_publisher.on_deactivate(state)
         self.direction_publisher.on_deactivate(state)
         self.line_motor_publisher.on_deactivate(state)
+        self.wing_publisher.on_deactivate(state)
         cv2.destroyAllWindows()
         
         self.get_logger().info('Deactivating Complete')
